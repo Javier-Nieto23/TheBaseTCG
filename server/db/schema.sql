@@ -85,13 +85,9 @@ CREATE TABLE IF NOT EXISTS employees (
 
 CREATE TABLE IF NOT EXISTS customers (
   id SERIAL PRIMARY KEY,
-  username VARCHAR(100) UNIQUE,
-  password VARCHAR(255) NOT NULL DEFAULT 'cliente1234',
   full_name VARCHAR(150) NOT NULL,
   email VARCHAR(150),
   phone VARCHAR(50),
-  role VARCHAR(50) NOT NULL DEFAULT 'cliente',
-  is_active BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -99,12 +95,9 @@ CREATE TABLE IF NOT EXISTS sales (
   id SERIAL PRIMARY KEY,
   employee_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
   customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
-  customer_name VARCHAR(150) NOT NULL DEFAULT 'Cliente',
   sale_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   total_amount NUMERIC(10,2) NOT NULL DEFAULT 0,
-  currency VARCHAR(10) NOT NULL DEFAULT 'USD',
-  payment_method VARCHAR(50) NOT NULL DEFAULT 'efectivo',
-  payment_code VARCHAR(20),
+  payment_method VARCHAR(50),
   status VARCHAR(50) NOT NULL DEFAULT 'completed',
   notes TEXT
 );
@@ -112,19 +105,18 @@ CREATE TABLE IF NOT EXISTS sales (
 CREATE TABLE IF NOT EXISTS sale_items (
   id SERIAL PRIMARY KEY,
   sale_id INTEGER NOT NULL REFERENCES sales(id) ON DELETE CASCADE,
-  item_name VARCHAR(200) NOT NULL,
-  item_type VARCHAR(30) NOT NULL DEFAULT 'card',
+  inventory_id INTEGER NOT NULL REFERENCES inventory(id) ON DELETE RESTRICT,
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   unit_price NUMERIC(10,2) NOT NULL,
   subtotal NUMERIC(10,2) NOT NULL,
-  currency VARCHAR(10) NOT NULL DEFAULT 'USD'
+  item_type VARCHAR(20) NOT NULL CHECK (item_type IN ('card', 'sealed_product'))
 );
 
 CREATE TABLE IF NOT EXISTS apartados (
   id SERIAL PRIMARY KEY,
   customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
   employee_id INTEGER REFERENCES employees(id) ON DELETE SET NULL,
-  status VARCHAR(50) NOT NULL DEFAULT 'pending_payment' CHECK (status IN ('active', 'pending_payment', 'paid', 'cancelled')),
+  status VARCHAR(50) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paid', 'cancelled')),
   reserved_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   due_date TIMESTAMP,
   total_amount NUMERIC(10,2) NOT NULL DEFAULT 0,
@@ -134,98 +126,11 @@ CREATE TABLE IF NOT EXISTS apartados (
 CREATE TABLE IF NOT EXISTS apartado_items (
   id SERIAL PRIMARY KEY,
   apartado_id INTEGER NOT NULL REFERENCES apartados(id) ON DELETE CASCADE,
-  inventory_id INTEGER,
+  inventory_id INTEGER NOT NULL REFERENCES inventory(id) ON DELETE RESTRICT,
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   unit_price NUMERIC(10,2) NOT NULL,
   subtotal NUMERIC(10,2) NOT NULL,
   item_type VARCHAR(20) NOT NULL CHECK (item_type IN ('card', 'sealed_product'))
-);
-
-CREATE TABLE IF NOT EXISTS calendar_events (
-  id SERIAL PRIMARY KEY,
-  day_of_week VARCHAR(10) NOT NULL,
-  title VARCHAR(200) NOT NULL,
-  subtitle VARCHAR(200),
-  event_time VARCHAR(50),
-  tcg_name VARCHAR(80),
-  is_active BOOLEAN NOT NULL DEFAULT true,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS inventory_cards (
-  id SERIAL PRIMARY KEY,
-  quantity INTEGER NOT NULL DEFAULT 1,
-  card_name VARCHAR(200) NOT NULL,
-  expansion VARCHAR(120),
-  series VARCHAR(120),
-  is_foil BOOLEAN NOT NULL DEFAULT false,
-  tcg VARCHAR(50) DEFAULT 'Magic',
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS magic_cards (
-  id BIGSERIAL PRIMARY KEY,
-  tcg VARCHAR(30) NOT NULL,
-  external_id VARCHAR(100) NOT NULL,
-  name VARCHAR(255) NOT NULL,
-  card_name VARCHAR(255),
-  set_code VARCHAR(20),
-  expansion VARCHAR(20),
-  set_name VARCHAR(255),
-  collector_number VARCHAR(50),
-  series VARCHAR(50),
-  rarity VARCHAR(50),
-  mana_cost VARCHAR(255),
-  type_line TEXT,
-  oracle_text TEXT,
-  power VARCHAR(20),
-  toughness VARCHAR(20),
-  colors JSONB,
-  color_identity JSONB,
-  keywords JSONB,
-  image_url TEXT,
-  image_small_url TEXT,
-  image_normal_url TEXT,
-  image_large_url TEXT,
-  scryfall_uri TEXT,
-  released_at DATE,
-  market_price DECIMAL(12,2),
-  foil_price DECIMAL(12,2),
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE(tcg, external_id)
-);
-
-CREATE TABLE IF NOT EXISTS one_piece_inventory_cards (
-  id SERIAL PRIMARY KEY,
-  quantity INTEGER NOT NULL DEFAULT 1,
-  name VARCHAR(200) NOT NULL,
-  expansion VARCHAR(80) NOT NULL,
-  series VARCHAR(80) NOT NULL,
-  rarity VARCHAR(20),
-  card_code VARCHAR(30),
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS sealed_products (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR(200) NOT NULL,
-  category VARCHAR(80) NOT NULL DEFAULT 'sealed_product',
-  description TEXT,
-  price NUMERIC(10,2) NOT NULL DEFAULT 0,
-  stock INTEGER NOT NULL DEFAULT 0,
-  image_url TEXT,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS users (
-  id SERIAL PRIMARY KEY,
-  username VARCHAR(100) NOT NULL UNIQUE,
-  password VARCHAR(255) NOT NULL,
-  full_name VARCHAR(150) NOT NULL DEFAULT 'Administrador',
-  role VARCHAR(50) NOT NULL DEFAULT 'cliente',
-  is_active BOOLEAN NOT NULL DEFAULT true,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS idx_cards_tcg_name ON cards (tcg_id, name);
@@ -253,8 +158,38 @@ VALUES
   ('Gundam', 'gundam', 'Gundam TCG')
 ON CONFLICT (slug) DO NOTHING;
 
+
+
+select * from one_piece_inventory_cards
+
+
+select * from magic_cards 
+
+
+select * from users
+select * from op_cards
+
+
+select * from  apartados
+select * from apartado_items
+
+
+ALTER TABLE apartados ADD column item_id int
+
+
+
+
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  username VARCHAR(100) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  full_name VARCHAR(150) NOT NULL DEFAULT 'Administrador',
+  role VARCHAR(50) NOT NULL DEFAULT 'admin',
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 INSERT INTO users (username, password, full_name, role)
-VALUES
-  ('admin', 'admin1234', 'Administrador', 'admin'),
-  ('cliente', 'cliente1234', 'Cliente Portal', 'cliente')
+VALUES ('admin', 'admin1234', 'Administrador', 'admin')
 ON CONFLICT (username) DO NOTHING;
+
