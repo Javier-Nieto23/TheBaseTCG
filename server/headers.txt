@@ -1,0 +1,16 @@
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Sat, 26 Sep 2026 17:51:45 GMT
+Content-Type: application/json
+Content-Length: 1092
+Connection: keep-alive
+Vary: Accept, Cookie
+Allow: GET, OPTIONS
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Cross-Origin-Opener-Policy: same-origin
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Headers: Content-Type, Authorization
+
